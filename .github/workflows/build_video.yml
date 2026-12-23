@@ -1,0 +1,53 @@
+name: Build Shopee Affiliate Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "Nama produk"
+        required: true
+      price:
+        description: "Harga produk"
+        required: false
+        default: "Cek di keranjang"
+      notes:
+        description: "Keunggulan produk"
+        required: false
+        default: "Praktis dan worth it"
+      link:
+        description: "Link affiliate Shopee"
+        required: true
+      images:
+        description: "URL foto produk (pisahkan dengan koma)"
+        required: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run pipeline
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python src/pipeline.py \
+            --title "${{ inputs.title }}" \
+            --price "${{ inputs.price }}" \
+            --notes "${{ inputs.notes }}" \
+            --link "${{ inputs.link }}" \
+            --images "${{ inputs.images }}"
