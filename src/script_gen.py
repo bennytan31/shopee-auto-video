@@ -3,27 +3,26 @@ import os
 from google import genai
 
 
-def generate_script(product_title: str, price_text: str, notes: str, affiliate_link: str) -> dict:
-    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+def generate_script(title: str, price: str, notes: str, link: str) -> dict:
+    api_key = os.environ["GEMINI_API_KEY"]
+    client = genai.Client(api_key=api_key)
 
     prompt = f"""
-Buatkan naskah video Shopee Affiliate pendek (15-25 detik) dalam Bahasa Indonesia yang natural dan persuasif.
-Data produk:
-- Nama: {product_title}
-- Perkiraan harga: {price_text}
-- Catatan/keunggulan: {notes}
-- Link: {affiliate_link}
+Buatkan naskah video pendek Shopee Affiliate berbahasa Indonesia yang natural, singkat, dan persuasif (durasi baca sekitar 25-35 detik).
+Produk: {title}
+Harga: {price}
+Catatan keunggulan: {notes}
+Link: {link}
 
-Balas HANYA dengan JSON valid tanpa markdown fence, struktur:
+Balas HANYA dalam JSON valid dengan format:
 {{
-  "hook": "kalimat pembuka max 10 kata",
-  "body": "2-3 kalimat keunggulan dan solusi masalah pembeli",
-  "cta": "ajakan singkat cek keranjang kuning",
-  "caption": "caption pendek + 5 hashtag relevan"
+  "voice_text": "teks narasi untuk voice over tanpa emoji",
+  "caption": "caption singkat untuk upload video + 3-5 hashtag relevan"
 }}
 """
+
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
         contents=prompt,
     )
 
@@ -31,15 +30,19 @@ Balas HANYA dengan JSON valid tanpa markdown fence, struktur:
     if raw.startswith("```"):
         raw = raw.strip("`")
         if raw.startswith("json"):
-            raw = raw[4:]
-        raw = raw.strip()
+            raw = raw[4:].strip()
 
-    data = json.loads(raw)
-    voice_text = f"{data['hook']}. {data['body']} {data['cta']}"
-    return {
-        "hook": data["hook"],
-        "body": data["body"],
-        "cta": data["cta"],
-        "voice_text": voice_text,
-        "caption": data["caption"],
-    }
+    try:
+        data = json.loads(raw)
+        voice_text = str(data.get("voice_text", "")).strip()
+        caption = str(data.get("caption", "")).strip()
+    except Exception:
+        voice_text = f"Rekomendasi {title}. Harga {price}. {notes}. Cek keranjang kuning sekarang."
+        caption = f"{title} - {price}\n{notes}\n#shopeehaul #racunshopee #rekomendasi"
+
+    if not voice_text:
+        voice_text = f"Rekomendasi {title}. {notes}."
+    if not caption:
+        caption = f"{title} - {price}\n#shopeehaul #racunshopee"
+
+    return {"voice_text": voice_text, "caption": caption}
