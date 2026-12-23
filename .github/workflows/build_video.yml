@@ -6,20 +6,23 @@ on:
       title:
         description: "Nama produk"
         required: true
-      price:
-        description: "Harga produk"
-        required: false
-        default: "Cek di keranjang"
+        type: string
       notes:
-        description: "Keunggulan produk"
+        description: "Keunggulan produk (opsional)"
         required: false
-        default: "Praktis dan worth it"
+        default: ""
+        type: string
       link:
         description: "Link affiliate Shopee"
         required: true
+        type: string
       images:
         description: "URL foto produk (pisahkan dengan koma)"
         required: true
+        type: string
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -28,27 +31,28 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v4
 
-      - name: Install FFmpeg
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
-
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Install dependencies
-        run: pip install -r requirements.txt
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
-      - name: Run pipeline
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install edge-tts
+
+      - name: Build & send video
         env:
-          PYTHONPATH: .
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           python -m src.pipeline \
             --title "${{ inputs.title }}" \
-            --price "${{ inputs.price }}" \
             --notes "${{ inputs.notes }}" \
             --link "${{ inputs.link }}" \
-            --images "${{ inputs.images }}"
+            --images "${{ inputs.images }}" \
+            --out-dir "build_out"
