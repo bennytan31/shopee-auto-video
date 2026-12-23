@@ -44,11 +44,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install edge-tts
 
-      - name: Build & send video
+      - name: Build video
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           python -m src.pipeline \
             --title "${{ inputs.title }}" \
@@ -56,3 +54,13 @@ jobs:
             --link "${{ inputs.link }}" \
             --images "${{ inputs.images }}" \
             --out-dir "build_out"
+
+      - name: Send to Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendVideo" \
+            -F "chat_id=${TELEGRAM_CHAT_ID}" \
+            -F "video=@build_out/final_video.mp4" \
+            -F "caption=<build_out/caption.txt"
